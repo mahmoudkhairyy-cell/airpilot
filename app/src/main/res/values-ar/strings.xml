@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">AirPilot</string>
+    <string name="app_name">AirPilot Hub</string>
     <string name="controls_name">تحكم AirPilot</string>
     <string name="settings_title">مزوّد الذكاء الاصطناعي والموديلات</string>
     <string name="memory_title">الذاكرة والتعلّم</string>
