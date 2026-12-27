@@ -3,9 +3,12 @@
 
 package io.airpilot.android.hub
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.text.method.ScrollingMovementMethod
 import android.view.Gravity
@@ -67,9 +70,21 @@ class HubActivity : Activity() {
         root.addView(button("التطبيقات مرتبة") { engine.appPlanReport("all") })
         root.addView(button("تطبيقات مش مستخدمة") { engine.appPlanReport("unused") })
         root.addView(button("ابدأ يومي") { engine.startMyDay() })
-        root.addView(button("الأذونات") {
+        root.addView(button("إذن الصور") {
+            requestMediaPermission()
+            "لو ظهرلك طلب الإذن وافق عليه، وبعدها اضغط خطة الصور تاني."
+        })
+        root.addView(button("إذن الإشعارات") {
+            startActivity(engine.openSettingsIntent("notifications"))
+            "فعّل AirPilot Hub في قائمة «إذن الإشعارات»."
+        })
+        root.addView(button("إحصائيات الاستخدام") {
+            startActivity(engine.openSettingsIntent("usage"))
+            "اختار AirPilot Hub وفعّل «السماح بالوصول للاستخدام»."
+        })
+        root.addView(button("الوصول لكل الملفات") {
             startActivity(engine.openSettingsIntent("all_files"))
-            "فعّل «الوصول لكل الملفات» و«إحصائيات الاستخدام» و«إذن الإشعارات» من الإعدادات."
+            "فعّل «الوصول لكل الملفات» عشان أقدر أقرا ملفات الإيميل اللي اتنزلت."
         })
 
         output = TextView(this).apply {
@@ -87,6 +102,19 @@ class HubActivity : Activity() {
             },
         )
         setContentView(root)
+        requestMediaPermission()
+    }
+
+    private fun requestMediaPermission() {
+        val needed = if (Build.VERSION.SDK_INT >= 33) {
+            arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        } else {
+            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+        val missing = needed.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) {
+            runCatching { requestPermissions(missing.toTypedArray(), 77) }
+        }
     }
 
     private fun button(label: String, work: () -> String): Button = Button(this).apply {
