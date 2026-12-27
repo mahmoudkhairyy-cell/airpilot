@@ -76,9 +76,40 @@ object InstantCommands {
     private val MULTI_STEP_EN = Regex("\\b(and|then|search|send|play|message|call)\\b")
     private val MULTI_STEP_AR_VERB = Regex("^(?:ثم|و(?:غير|غيّر|عدل|عدّل|ابحث|ابعت|ارسل|أرسل|اكتب|شغل|شغّل|افتح|اعمل|دور|دوّر|اتصل|كلم|كلّم))$")
 
+
+    private val DIGEST_AR = Regex(
+        "^(?:لخص|لخّص|قولي|ايه|إيه|في ايه|فيه ايه)?\\s*(?:ال)?(?:اشعارات|إشعارات|اشعار|إشعار|الاشعارات الجديدة|اللي جديد|الجديد)(?:\\s+(?:ال)?جديدة)?$",
+    )
+    private val MAIL_CSV_AR = Regex(
+        "^(?:هات|نزل|نزّل|جيب|افتح)\\s+(?:لي|لى)?\\s*(?:ملف|فايل)?\\s*(?:ال)?(?:سي\\s*اس\\s*في|csv|سي\\s*إس\\s*في)(?:\\s+(?:ال)?جديد|\\s+(?:ال)?يوم)?$",
+        RegexOption.IGNORE_CASE,
+    )
+    private val PHOTO_PLAN_AR = Regex(
+        "^(?:رتّب|رتب|نظم|نظّم|لخص|قولي|ايه|إيه)?\\s*(?:ال)?(?:صور|صور)(?:\\s+(?:ال)?جديدة)?(?:\\s+(?:بتاعتي|عندي))?$",
+    )
+    private val PHOTO_CLEAN_AR = Regex(
+        "^(?:امسح|احذف|شيل|نضف|نظّف)\\s+(?:ال)?(?:صور|صور)\\s+(?:ال)?(?:مكررة|المكرر|المكرره|القديمة|لقطات|الشاشة)$",
+    )
+    private val APPS_PLAN_AR = Regex(
+        "^(?:رتّب|رتب|نظم|نظّم|لخص|قولي|ايه|إيه)?\\s*(?:ال)?(?:تطبيقات|برامج|ابلكيشن|أبلكيشن|ابليكيشن)(?:\\s+(?:ال)?(?:مش مستخدمة|مش بستخدمها|اللي مش بستخدمه|عندي|بتاعتي))?$",
+    )
+    private val START_DAY_AR = Regex(
+        "^(?:ابدأ|ابدا|ابدألي|هيا نبدأ)\\s+(?:ال)?(?:يوم|يومي|الشغل|شغل)$",
+    )
+
     fun match(raw: String): List<AgentAction>? {
         val text = raw.trim().trimEnd('.', '!', '؟', '?').trim()
         if (text.isEmpty() || text.length > 90) return null
+
+        // Hub shortcuts (digest, mail files, photos, apps, morning brief)
+        when {
+            START_DAY_AR.matches(text) -> return listOf(AgentAction.StartMyDay)
+            DIGEST_AR.matches(text) -> return listOf(AgentAction.NotificationDigest())
+            MAIL_CSV_AR.matches(text) -> return listOf(AgentAction.MailCsvReport)
+            PHOTO_CLEAN_AR.matches(text) -> return listOf(AgentAction.PhotoCleanup("duplicates"))
+            PHOTO_PLAN_AR.matches(text) -> return listOf(AgentAction.PhotoPlan("plan"))
+            APPS_PLAN_AR.matches(text) -> return listOf(AgentAction.AppPlan("all"))
+        }
 
         // Direct device & settings shortcuts (evaluated before generic open_app)
         matchRepeatedScroll(text)?.let { return listOf(it) }

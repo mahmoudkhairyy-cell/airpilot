@@ -17,6 +17,9 @@ import io.airpilot.android.capture.ScreenCapturer
 import io.airpilot.android.input.GestureDispatcher
 import io.airpilot.android.input.SafeTextEditor
 import io.airpilot.android.memory.FactSource
+import io.airpilot.android.hub.HubEngine
+import io.airpilot.android.hub.HubStore
+import io.airpilot.android.hub.HubRequestActivity
 import io.airpilot.android.memory.MemoryEngine
 import io.airpilot.android.memory.MemoryText
 import io.airpilot.android.notifications.AirPilotNotificationListener
@@ -758,6 +761,69 @@ class AgentOrchestrator(
                 }
                 val (ok, detail) = AirPilotNotificationListener.dismiss(action.target)
                 ActionOutcome(ok, detail, mutatesScreen = false)
+            }
+            is AgentAction.NotificationDigest -> {
+                val text = HubEngine(service).digest(action.appFilter)
+                announce("الملخص جاهز")
+                ActionOutcome(true, text, mutatesScreen = false)
+            }
+            is AgentAction.MailCsvReport -> {
+                ActionOutcome(true, HubEngine(service).mailCsvReport(), mutatesScreen = false)
+            }
+            is AgentAction.PhotoPlan -> {
+                val (_, report) = HubEngine(service).photoPlanReport()
+                ActionOutcome(true, report, mutatesScreen = false)
+            }
+            is AgentAction.PhotoCleanup -> {
+                val engine = HubEngine(service)
+                val (plan, _) = engine.photoPlanReport()
+                val targets = if (action.mode == "all") plan.deletable else plan.duplicateExtras + plan.screenshots
+                if (targets.isEmpty()) {
+                    ActionOutcome(true, "مفيش صور مكررة أو لقطات قديمة أمسحها.", mutatesScreen = false)
+                } else {
+                    service.startActivity(HubRequestActivity.deletePhotosIntent(service, targets))
+                    ActionOutcome(
+                        true,
+                        "هيظهرلك تأكيد المسح من أندرويد لـ ${targets.size} صورة. اضغط مسح وأنا أكمّل.",
+                        mutatesScreen = true,
+                    )
+                }
+            }
+            is AgentAction.PhotoAlbum -> {
+                val engine = HubEngine(service)
+                val items = engine.scanPhotos()
+                if (items.isEmpty()) {
+                    ActionOutcome(false, "مش قادر أقرا الصور. ادّي التطبيق إذن الصور.", mutatesScreen = false)
+                } else {
+                    service.startActivity(HubRequestActivity.organizeIntent(service, items.map { it.id }))
+                    ActionOutcome(true, "هيظهرلك تأكيد ترتيب الصور في ألبومات بالشهر من أندرويد.", mutatesScreen = true)
+                }
+            }
+            is AgentAction.AppPlan -> {
+                ActionOutcome(true, HubEngine(service).appPlanReport(action.mode), mutatesScreen = false)
+            }
+            is AgentAction.AppFavorite -> {
+                val engine = HubEngine(service)
+                val app = engine.resolvePackage(action.query)
+                if (app == null) {
+                    ActionOutcome(false, "مش لاقي تطبيق اسمه \"${action.query}\"", mutatesScreen = false)
+                } else {
+                    val added = HubStore(service).toggleFavorite(app.packageName)
+                    ActionOutcome(true, if (added) "ضفت ${app.label} للمفضلة" else "شلت ${app.label} من المفضلة", mutatesScreen = false)
+                }
+            }
+            is AgentAction.AppUninstall -> {
+                val engine = HubEngine(service)
+                val app = engine.resolvePackage(action.query)
+                if (app == null) {
+                    ActionOutcome(false, "مش لاقي تطبيق اسمه \"${action.query}\"", mutatesScreen = false)
+                } else {
+                    service.startActivity(engine.uninstallIntent(app.packageName))
+                    ActionOutcome(true, "هيظهرلك تأكيد إزالة ${app.label} من أندرويد.", mutatesScreen = true)
+                }
+            }
+            is AgentAction.StartMyDay -> {
+                ActionOutcome(true, HubEngine(service).startMyDay(), mutatesScreen = false)
             }
             is AgentAction.ListApps -> {
                 val list = AppLauncher.listInstalledAppsSummary(service, action.filter)

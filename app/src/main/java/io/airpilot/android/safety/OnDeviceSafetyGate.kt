@@ -70,9 +70,15 @@ object OnDeviceSafetyGate {
                 "open_app", "list_installed_apps", "open_settings", "web_search", "open_url",
                 "scroll_to_text", "search_in_app", "device_shortcut",
                 "list_notifications", "dismiss_notification",
+                "digest_notifications", "mail_csv_report", "plan_photos", "plan_apps",
+                "favorite_app", "start_my_day",
             )
         ) {
             return Verdict(Decision.ALLOW)
+        }
+
+        if (actionType in setOf("delete_photos", "organize_photos", "uninstall_app")) {
+            return Verdict(Decision.CONFIRM, "Deleting media or apps is irreversible")
         }
 
         if (!confirmationsEnabled) return Verdict(Decision.ALLOW)

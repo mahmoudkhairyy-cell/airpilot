@@ -187,6 +187,42 @@ sealed class AgentAction {
         override val typeName = "dismiss_notification"
     }
 
+    data class NotificationDigest(val appFilter: String = "") : AgentAction() {
+        override val typeName = "digest_notifications"
+    }
+
+    data object MailCsvReport : AgentAction() {
+        override val typeName = "mail_csv_report"
+    }
+
+    data class PhotoPlan(val mode: String = "plan") : AgentAction() {
+        override val typeName = "plan_photos"
+    }
+
+    data class PhotoCleanup(val mode: String = "duplicates") : AgentAction() {
+        override val typeName = "delete_photos"
+    }
+
+    data class PhotoAlbum(val mode: String = "month") : AgentAction() {
+        override val typeName = "organize_photos"
+    }
+
+    data class AppPlan(val mode: String = "all") : AgentAction() {
+        override val typeName = "plan_apps"
+    }
+
+    data class AppFavorite(val query: String, val add: Boolean = true) : AgentAction() {
+        override val typeName = "favorite_app"
+    }
+
+    data class AppUninstall(val query: String) : AgentAction() {
+        override val typeName = "uninstall_app"
+    }
+
+    data object StartMyDay : AgentAction() {
+        override val typeName = "start_my_day"
+    }
+
     data class Wait(val ms: Long) : AgentAction() {
         override val typeName = "wait"
     }
@@ -451,6 +487,31 @@ object ActionParser {
                 val target = obj.optString("notification_id", obj.optString("target", obj.optString("sender", ""))).trim()
                 if (target.isNotEmpty()) AgentAction.DismissNotification(target) else null
             }
+            "digest_notifications", "summarize_notifications", "notification_digest" -> {
+                AgentAction.NotificationDigest(obj.optString("app_filter", obj.optString("filter", obj.optString("app", ""))).trim())
+            }
+            "mail_csv_report", "fetch_mail_csv", "pull_mail_csv" -> AgentAction.MailCsvReport
+            "plan_photos", "photo_plan", "scan_photos" -> {
+                AgentAction.PhotoPlan(obj.optString("mode", "plan").trim().lowercase())
+            }
+            "delete_photos", "clean_photos", "delete_duplicate_photos" -> {
+                AgentAction.PhotoCleanup(obj.optString("mode", "duplicates").trim().lowercase())
+            }
+            "organize_photos", "album_photos", "sort_photos" -> {
+                AgentAction.PhotoAlbum(obj.optString("mode", obj.optString("album", "month")).trim().lowercase())
+            }
+            "plan_apps", "app_plan", "list_app_groups" -> {
+                AgentAction.AppPlan(obj.optString("mode", "all").trim().lowercase())
+            }
+            "favorite_app", "pin_app" -> {
+                val q = obj.optString("query", obj.optString("app", obj.optString("name", ""))).trim()
+                if (q.isNotEmpty()) AgentAction.AppFavorite(q, obj.optBoolean("add", true)) else null
+            }
+            "uninstall_app", "delete_app", "remove_app" -> {
+                val q = obj.optString("query", obj.optString("app", obj.optString("name", obj.optString("package", "")))).trim()
+                if (q.isNotEmpty()) AgentAction.AppUninstall(q) else null
+            }
+            "start_my_day", "morning_brief", "start_day" -> AgentAction.StartMyDay
             "wait", "sleep" -> AgentAction.Wait(obj.optLong("ms", 500L).coerceIn(100L, 5000L))
             "say", "speak" -> {
                 val msg = obj.optString("message", obj.optString("text", "")).trim()
@@ -512,6 +573,15 @@ object ActionParser {
         put(tool("list_notifications", "Read active incoming notifications (WhatsApp, Telegram, SMS, Gmail, etc.) from RAM without opening the app. Banking and OTP codes are filtered automatically.", mapOf("app_filter" to prop("string", "Optional app or sender filter")), emptyList()))
         put(tool("reply_notification", "Reply directly to an active notification via Android RemoteInput without opening the app or unlocking the screen. Always triggers a user confirmation if enabled.", mapOf("notification_id" to prop("string", "Notification ID or sender name from list_notifications"), "message" to prop("string", "Exact reply text")), listOf("notification_id", "message")))
         put(tool("dismiss_notification", "Dismiss an active notification by ID or sender name.", mapOf("notification_id" to prop("string", "Notification ID or sender name")), listOf("notification_id")))
+        put(tool("digest_notifications", "Summarize the notifications that are waiting right now (WhatsApp, email, Orange work mail, any app) into a short grouped digest instead of opening each app. Read-only.", mapOf("app_filter" to prop("string", "Optional app or sender filter")), emptyList()))
+        put(tool("mail_csv_report", "Find the newest CSV attachments already downloaded on the phone (Blue Mail / Downloads) and report their name, size, row count and header row. Read-only.", emptyMap(), emptyList()))
+        put(tool("plan_photos", "Scan the gallery and report duplicate photos, old screenshots and tiny files with the total size that could be freed. Read-only; never deletes anything.", emptyMap(), emptyList()))
+        put(tool("delete_photos", "Delete the duplicate photos, old screenshots and tiny images found by plan_photos. Always asks the user first, then Android shows its own delete confirmation.", mapOf("mode" to prop("string", "duplicates (default) or all")), emptyList()))
+        put(tool("organize_photos", "Group gallery photos into month albums (Pictures/YYYY-MM) using an Android write request the user confirms.", mapOf("mode" to prop("string", "month (default)")), emptyList()))
+        put(tool("plan_apps", "Group the installed apps by category, list favorites, or list apps unused for 60+ days (mode: all, favorites, unused). Read-only.", mapOf("mode" to prop("string", "all, favorites, or unused")), emptyList()))
+        put(tool("favorite_app", "Add or remove an app from the user's in-app favorites list.", mapOf("query" to prop("string", "App name"), "add" to prop("boolean", "True to add, false to remove")), listOf("query")))
+        put(tool("uninstall_app", "Uninstall an app by name. Always asks the user first; Android then shows its own uninstall confirmation.", mapOf("query" to prop("string", "App name")), listOf("query")))
+        put(tool("start_my_day", "Run the morning brief: notification digest plus the newest work mail attachment, in one answer.", emptyMap(), emptyList()))
         put(tool("say", "Show a brief status banner message on screen.", mapOf("message" to prop("string", "Short message")), listOf("message")))
     }
 
