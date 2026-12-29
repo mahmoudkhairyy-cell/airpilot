@@ -47,6 +47,10 @@ class HubActivity : Activity() {
             setPadding(0, 0, 0, dp(10))
         }
         root.addView(title)
+        root.addView(button("الأوامر اليومية") {
+            startActivity(android.content.Intent(this, DailyOrdersActivity::class.java))
+            ""
+        })
         root.addView(button("المحادثة") {
             startActivity(android.content.Intent(this, ChatActivity::class.java))
             ""

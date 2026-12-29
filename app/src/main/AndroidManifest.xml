@@ -85,6 +85,11 @@
             android:label="@string/hub_title" />
 
         <activity
+            android:name=".hub.DailyOrdersActivity"
+            android:exported="false"
+            android:label="@string/orders_title" />
+
+        <activity
             android:name=".hub.ChatActivity"
             android:exported="false"
             android:label="@string/chat_title" />

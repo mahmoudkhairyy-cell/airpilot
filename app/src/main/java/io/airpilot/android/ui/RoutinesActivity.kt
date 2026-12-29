@@ -586,8 +586,27 @@ class RoutinesActivity : ComponentActivity() {
     }
 
     private fun runRoutine(routine: SavedRoutine) {
+        val risky = RoutineExecutor.firstRiskyStep(routine)
+        if (risky == null) {
+            runRoutineApproved(routine, approved = false)
+            return
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("الروتين فيه خطوة خطر")
+            .setMessage("الخطوة دي هتمسح أو تبعت أو تدفع:\n" + risky + "\n\nمتأكد إنك عايز تشغّلها؟")
+            .setNegativeButton("لا") { d, _ -> d.dismiss() }
+            .setPositiveButton("شغّلها") { d, _ ->
+                d.dismiss()
+                runRoutineApproved(routine, approved = true)
+            }
+            .show()
+    }
+
+    private fun runRoutineApproved(routine: SavedRoutine, approved: Boolean) {
         uiScope.launch {
-            val report = withContext(Dispatchers.IO) { RoutineExecutor.executeSync(applicationContext, routine) }
+            val report = withContext(Dispatchers.IO) {
+                RoutineExecutor.executeSync(applicationContext, routine, approved)
+            }
             Toast.makeText(this@RoutinesActivity, report.summary, Toast.LENGTH_SHORT).show()
             refreshList()
         }

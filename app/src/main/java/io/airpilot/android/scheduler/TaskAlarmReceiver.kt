@@ -159,6 +159,23 @@ class TaskAlarmReceiver : BroadcastReceiver() {
 
     private fun launchTaskSynchronously(appCtx: Context, db: ScheduledTaskDatabase, task: ScheduledTask) {
         val now = System.currentTimeMillis()
+        // Zero-token local path: hub jobs (digest, mail files, photo plan, apps, morning brief)
+        // run on the device, post a notification and land in the chat thread.
+        val hubJob = io.airpilot.android.hub.DailyOrders.jobOf(task.prompt)
+        if (hubJob != null) {
+            val result = runCatching { io.airpilot.android.hub.DailyOrders.runNow(appCtx, hubJob) }
+                .getOrElse { "فشل التنفيذ: " + (it.message ?: it.javaClass.simpleName) }
+            db.markRunResult(task.id, TaskRunStatus.SUCCESS, result.take(200), now, System.currentTimeMillis())
+            runCatching {
+                postActionableNotification(
+                    appCtx,
+                    task,
+                    title = task.title,
+                    body = result.take(160),
+                )
+            }
+            return
+        }
         // Zero-token offline path: scheduled `routine:<name>` executes locally without starting AI or network.
         val routineQuery = RoutineMatcher.extractScheduledRoutineQuery(task.prompt)
         if (routineQuery != null) {

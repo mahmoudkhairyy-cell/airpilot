@@ -25,7 +25,19 @@ object RoutineExecutor {
         val healedCount: Int = 0,
     )
 
-    fun executeSync(context: Context, routine: SavedRoutine): RunReport {
+    /**
+     * Label of the first step that deletes, sends or pays, or null when the routine is safe.
+     * A replay never runs such a step on its own: the caller must ask the user first.
+     */
+    fun firstRiskyStep(routine: SavedRoutine): String? =
+        routine.steps.firstOrNull { io.airpilot.android.safety.OnDeviceSafetyGate.isRiskyText(it.describe(true)) }
+            ?.describe(true)
+
+    fun executeSync(context: Context, routine: SavedRoutine, approved: Boolean = false): RunReport {
+        val risky = firstRiskyStep(routine)
+        if (risky != null && !approved) {
+            return RunReport(false, 0, 0, "محتاج تأكيد قبل التنفيذ: $risky")
+        }
         val appCtx = context.applicationContext
         if (routine.steps.isEmpty()) {
             return RunReport(false, 0, 0, "Routine has no steps")

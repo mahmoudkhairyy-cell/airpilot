@@ -164,7 +164,38 @@ class AirPilotNotificationListener : NotificationListenerService() {
 
         if (dispatchTrigger) {
             EventTriggerEngine.onNotificationPosted(applicationContext, captured)
+            maybePullMailAttachment(pkg)
         }
+    }
+
+
+    /**
+     * Mail apps announce a message before the attachment exists on disk. When a mail
+     * notification arrives we look again a little later and, if a new spreadsheet or
+     * CSV showed up, read it and post the summary to the chat thread. No UI driving,
+     * works with the screen locked.
+     */
+    private fun maybePullMailAttachment(pkg: String) {
+        val mailPackages = setOf("com.easilydo.mail", "com.google.android.gm", "com.microsoft.office.outlook")
+        if (pkg !in mailPackages) return
+        val ctx = applicationContext ?: return
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            runCatching {
+                val prefs = ctx.getSharedPreferences("airpilot_mail_pull", android.content.Context.MODE_PRIVATE)
+                val lastSeen = prefs.getLong("last_pull_ms", 0L)
+                val found = io.airpilot.android.hub.ExcelSearch(ctx).newestWorkbook() ?: return@runCatching
+                if (found.modifiedMs <= lastSeen) return@runCatching
+                val report = io.airpilot.android.hub.ExcelSearch(ctx).search("")
+                prefs.edit().putLong("last_pull_ms", found.modifiedMs).apply()
+                if (report.isNotBlank()) {
+                    io.airpilot.android.hub.ChatStore(ctx).append(
+                        io.airpilot.android.hub.ChatStore.ROLE_APP,
+                        "ملف جديد: " + found.file.name,
+                        io.airpilot.android.hub.ChatStore.KIND_JOB,
+                    )
+                }
+            }
+        }, 25_000L)
     }
 
     private fun extractReplyAction(notif: Notification): Pair<PendingIntent, RemoteInput>? {
