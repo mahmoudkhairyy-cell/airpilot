@@ -18,6 +18,7 @@ import io.airpilot.android.input.GestureDispatcher
 import io.airpilot.android.input.SafeTextEditor
 import io.airpilot.android.memory.FactSource
 import io.airpilot.android.hub.CardHeuristics
+import io.airpilot.android.hub.ExcelSearch
 import io.airpilot.android.hub.CardPhotosActivity
 import io.airpilot.android.hub.CardScanner
 import io.airpilot.android.hub.HubEngine
@@ -824,6 +825,10 @@ class AgentOrchestrator(
                     service.startActivity(engine.uninstallIntent(app.packageName))
                     ActionOutcome(true, "هيظهرلك تأكيد إزالة ${app.label} من أندرويد.", mutatesScreen = true)
                 }
+            }
+            is AgentAction.ExcelSearch -> {
+                val report = ExcelSearch(service).search(action.term, action.sheet)
+                ActionOutcome(true, report, mutatesScreen = false)
             }
             is AgentAction.CardPhotos -> {
                 val scanner = CardScanner(service)

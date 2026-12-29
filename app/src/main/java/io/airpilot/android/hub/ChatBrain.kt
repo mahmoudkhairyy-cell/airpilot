@@ -37,7 +37,23 @@ class ChatBrain(private val context: Context) {
         else -> null
     }
 
+    private val excelWords = Regex("(اكسل|إكسل|excel|شيت|شيتة|شيتات)", RegexOption.IGNORE_CASE)
+
+    private fun excelTerm(text: String): String? {
+        if (!excelWords.containsMatchIn(text)) return null
+        val afterAbout = Regex("(?:عن|على|علي|في)" + " " + "(.+)").find(text)?.groupValues?.get(1)
+        val cleaned = (afterAbout ?: text)
+            .replace(excelWords, "")
+            .replace("ابحث", "")
+            .replace("دور", "")
+            .trim()
+        return cleaned.ifBlank { null }
+    }
+
     suspend fun reply(userText: String): String {
+        excelTerm(userText)?.let { term ->
+            return ExcelSearch(context).search(term)
+        }
         val local = localJobFor(userText)
         if (local != null) return runLocalJob(local).orEmpty()
         if (!hasModel()) {

@@ -223,6 +223,10 @@ sealed class AgentAction {
         override val typeName = "start_my_day"
     }
 
+    data class ExcelSearch(val term: String, val sheet: String = "") : AgentAction() {
+        override val typeName = "excel_search"
+    }
+
     data class CardPhotos(val mode: String = "open") : AgentAction() {
         override val typeName = "card_photos"
     }
@@ -516,6 +520,10 @@ object ActionParser {
                 if (q.isNotEmpty()) AgentAction.AppUninstall(q) else null
             }
             "start_my_day", "morning_brief", "start_day" -> AgentAction.StartMyDay
+            "excel_search", "search_excel", "search_sheet" -> {
+                val term = obj.optString("term", obj.optString("query", "")).trim()
+                if (term.isNotEmpty()) AgentAction.ExcelSearch(term, obj.optString("sheet", "").trim()) else null
+            }
             "card_photos", "find_card_photos", "id_photos" -> {
                 AgentAction.CardPhotos(obj.optString("mode", "open").trim().lowercase())
             }
@@ -588,6 +596,7 @@ object ActionParser {
         put(tool("plan_apps", "Group the installed apps by category, list favorites, or list apps unused for 60+ days (mode: all, favorites, unused). Read-only.", mapOf("mode" to prop("string", "all, favorites, or unused")), emptyList()))
         put(tool("favorite_app", "Add or remove an app from the user's in-app favorites list.", mapOf("query" to prop("string", "App name"), "add" to prop("boolean", "True to add, false to remove")), listOf("query")))
         put(tool("uninstall_app", "Uninstall an app by name. Always asks the user first; Android then shows its own uninstall confirmation.", mapOf("query" to prop("string", "App name")), listOf("query")))
+        put(tool("excel_search", "Search the newest Excel or CSV file already on the phone for a term or number and report the matching rows. Works offline.", mapOf("term" to prop("string", "Term or number to find"), "sheet" to prop("string", "Optional sheet name")), listOf("term")))
         put(tool("card_photos", "Open the card-photos screen that finds photos of cards and documents (national ID, driving licence, passport page, bank card). The user reviews them and marks what to delete; nothing is ever auto-selected.", mapOf("mode" to prop("string", "open (default) or scan")), emptyList()))
         put(tool("start_my_day", "Run the morning brief: notification digest plus the newest work mail attachment, in one answer.", emptyMap(), emptyList()))
         put(tool("say", "Show a brief status banner message on screen.", mapOf("message" to prop("string", "Short message")), listOf("message")))
