@@ -223,6 +223,10 @@ sealed class AgentAction {
         override val typeName = "start_my_day"
     }
 
+    data class CardPhotos(val mode: String = "open") : AgentAction() {
+        override val typeName = "card_photos"
+    }
+
     data class Wait(val ms: Long) : AgentAction() {
         override val typeName = "wait"
     }
@@ -512,6 +516,9 @@ object ActionParser {
                 if (q.isNotEmpty()) AgentAction.AppUninstall(q) else null
             }
             "start_my_day", "morning_brief", "start_day" -> AgentAction.StartMyDay
+            "card_photos", "find_card_photos", "id_photos" -> {
+                AgentAction.CardPhotos(obj.optString("mode", "open").trim().lowercase())
+            }
             "wait", "sleep" -> AgentAction.Wait(obj.optLong("ms", 500L).coerceIn(100L, 5000L))
             "say", "speak" -> {
                 val msg = obj.optString("message", obj.optString("text", "")).trim()
@@ -581,6 +588,7 @@ object ActionParser {
         put(tool("plan_apps", "Group the installed apps by category, list favorites, or list apps unused for 60+ days (mode: all, favorites, unused). Read-only.", mapOf("mode" to prop("string", "all, favorites, or unused")), emptyList()))
         put(tool("favorite_app", "Add or remove an app from the user's in-app favorites list.", mapOf("query" to prop("string", "App name"), "add" to prop("boolean", "True to add, false to remove")), listOf("query")))
         put(tool("uninstall_app", "Uninstall an app by name. Always asks the user first; Android then shows its own uninstall confirmation.", mapOf("query" to prop("string", "App name")), listOf("query")))
+        put(tool("card_photos", "Open the card-photos screen that finds photos of cards and documents (national ID, driving licence, passport page, bank card). The user reviews them and marks what to delete; nothing is ever auto-selected.", mapOf("mode" to prop("string", "open (default) or scan")), emptyList()))
         put(tool("start_my_day", "Run the morning brief: notification digest plus the newest work mail attachment, in one answer.", emptyMap(), emptyList()))
         put(tool("say", "Show a brief status banner message on screen.", mapOf("message" to prop("string", "Short message")), listOf("message")))
     }

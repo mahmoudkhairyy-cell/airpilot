@@ -877,6 +877,7 @@ class MainActivity : ComponentActivity() {
             DarkSheets.GridOption("copilot", R.drawable.ic_spark, getString(R.string.menu_copilot), "Silent bar", UiKit.CYAN),
             DarkSheets.GridOption("routines", R.drawable.ic_menu_routines, getString(R.string.menu_routines), "AI & Record", UiKit.GREEN),
             DarkSheets.GridOption("tasks", R.drawable.ic_menu_schedule, getString(R.string.menu_scheduled_tasks), "Auto schedule", UiKit.AMBER),
+            DarkSheets.GridOption("chat", R.drawable.ic_spark, getString(R.string.chat_title), "Talk & jobs", UiKit.GREEN),
             DarkSheets.GridOption("hub", R.drawable.ic_spark, getString(R.string.hub_title), "Mail · Photos · Apps", UiKit.CYAN),
             DarkSheets.GridOption("memory", R.drawable.ic_menu_memory, getString(R.string.menu_memory), "Playbooks", 0xffa78bfa.toInt()),
             DarkSheets.GridOption("keep_alive", R.drawable.ic_menu_shield, getString(R.string.menu_keep_alive), "Stay active", 0xff34d399.toInt()),
@@ -905,6 +906,7 @@ class MainActivity : ComponentActivity() {
                 "wake" -> startActivity(Intent(this, WakeWordSetupActivity::class.java))
                 "tasks" -> startActivity(Intent(this, ScheduledTasksActivity::class.java))
                 "routines" -> startActivity(Intent(this, RoutinesActivity::class.java))
+                "chat" -> startActivity(Intent(this, io.airpilot.android.hub.ChatActivity::class.java))
                 "hub" -> startActivity(Intent(this, io.airpilot.android.hub.HubActivity::class.java))
                 "memory" -> startActivity(Intent(this, MemoryActivity::class.java))
                 "mcp" -> Toast.makeText(this, getString(R.string.menu_mcp_soon_toast), Toast.LENGTH_SHORT).show()

@@ -71,7 +71,7 @@ object OnDeviceSafetyGate {
                 "scroll_to_text", "search_in_app", "device_shortcut",
                 "list_notifications", "dismiss_notification",
                 "digest_notifications", "mail_csv_report", "plan_photos", "plan_apps",
-                "favorite_app", "start_my_day",
+                "favorite_app", "start_my_day", "card_photos",
             )
         ) {
             return Verdict(Decision.ALLOW)

@@ -902,6 +902,8 @@ class SpotlightCopilotActivity : ComponentActivity() {
                 runOnUiThread {
                     if (status == TextToSpeech.SUCCESS) {
                         ttsReady = true
+                        runCatching { tts?.setAudioAttributes(io.airpilot.android.capture.AudioRoute.assistantAttributes()) }
+                        io.airpilot.android.capture.AudioRoute.ensureNormalMode(this@SpotlightCopilotActivity)
                         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                             override fun onStart(utteranceId: String?) {
                                 runOnUiThread {

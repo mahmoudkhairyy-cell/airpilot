@@ -17,6 +17,9 @@ import io.airpilot.android.capture.ScreenCapturer
 import io.airpilot.android.input.GestureDispatcher
 import io.airpilot.android.input.SafeTextEditor
 import io.airpilot.android.memory.FactSource
+import io.airpilot.android.hub.CardHeuristics
+import io.airpilot.android.hub.CardPhotosActivity
+import io.airpilot.android.hub.CardScanner
 import io.airpilot.android.hub.HubEngine
 import io.airpilot.android.hub.HubStore
 import io.airpilot.android.hub.HubRequestActivity
@@ -820,6 +823,24 @@ class AgentOrchestrator(
                 } else {
                     service.startActivity(engine.uninstallIntent(app.packageName))
                     ActionOutcome(true, "هيظهرلك تأكيد إزالة ${app.label} من أندرويد.", mutatesScreen = true)
+                }
+            }
+            is AgentAction.CardPhotos -> {
+                val scanner = CardScanner(service)
+                if (action.mode == "scan") {
+                    val found = scanner.localCandidates()
+                    if (found.isEmpty()) {
+                        ActionOutcome(true, "ملقيتش صور شكلها بطاقة.", mutatesScreen = false)
+                    } else {
+                        val lines = found.take(8).joinToString("\n") { "\u2022 ${CardHeuristics.formatLine(it)}" }
+                        ActionOutcome(true, "ممكن يكونوا بطاقات (${found.size}):\n$lines", mutatesScreen = false)
+                    }
+                } else {
+                    service.startActivity(
+                        android.content.Intent(service, CardPhotosActivity::class.java)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                    ActionOutcome(true, "فتحت صور البطاقات. علّم اللي عايز تمسحه وأنا مش هلمس حاجة لوحدي.", mutatesScreen = true)
                 }
             }
             is AgentAction.StartMyDay -> {

@@ -330,7 +330,9 @@ class AgentForegroundService : Service() {
 
             if (config.speakReplies && mode == SessionMode.SMART_VISION) {
                 tts = TextToSpeech(this) { /* ready on callback */ }
+                runCatching { tts?.setAudioAttributes(io.airpilot.android.capture.AudioRoute.assistantAttributes()) }
             }
+            io.airpilot.android.capture.AudioRoute.ensureNormalMode(this)
 
             val runtimeCtx = PromptBuilder.RuntimeContext(
                 appVersion = AppUpdateManager.installedVersionName(this),

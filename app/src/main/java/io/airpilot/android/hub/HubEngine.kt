@@ -144,7 +144,13 @@ class HubEngine(private val context: Context) {
                 "مش قادر أقرا الصور. ادّي التطبيق إذن الصور (والملفات) من الإعدادات."
         }
         val plan = PhotoPlanner.plan(items, System.currentTimeMillis())
-        return plan to PhotoPlanner.formatPlan(plan)
+        val cardCount = runCatching { CardHeuristics.rank(items).size }.getOrDefault(0)
+        val extra = if (cardCount > 0) {
+            "\n\n" + cardCount + " صورة ممكن تكون بطاقة أو مستند - افتح شاشة صور البطاقات وراجعها بنفسك."
+        } else {
+            ""
+        }
+        return plan to (PhotoPlanner.formatPlan(plan) + extra)
     }
 
     fun photoDeleteRequest(items: List<PhotoItem>): PendingIntent? {

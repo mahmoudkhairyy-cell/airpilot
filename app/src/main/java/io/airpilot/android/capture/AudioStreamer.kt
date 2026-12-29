@@ -51,7 +51,7 @@ class AudioStreamer(
         ).coerceAtLeast(CHUNK_BYTES * 4)
 
         val rec = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
             IN_SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT,
@@ -86,12 +86,7 @@ class AudioStreamer(
         ).coerceAtLeast(9600)
 
         val track = AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build(),
-            )
+            .setAudioAttributes(AudioRoute.assistantAttributes())
             .setAudioFormat(
                 AudioFormat.Builder()
                     .setSampleRate(OUT_SAMPLE_RATE)

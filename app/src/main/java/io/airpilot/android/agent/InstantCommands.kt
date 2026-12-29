@@ -93,6 +93,9 @@ object InstantCommands {
     private val APPS_PLAN_AR = Regex(
         "^(?:رتّب|رتب|نظم|نظّم|لخص|قولي|ايه|إيه)?\\s*(?:ال)?(?:تطبيقات|برامج|ابلكيشن|أبلكيشن|ابليكيشن)(?:\\s+(?:ال)?(?:مش مستخدمة|مش بستخدمها|اللي مش بستخدمه|عندي|بتاعتي))?$",
     )
+    private val CARD_PHOTOS_AR = Regex(
+        "^(?:افتح|وريني|هات)?\\s*(?:ال)?(?:صور|صور)\\s+(?:ال)?(?:بطاق|بطاقات|بطاقه|بطاقة|كارنيه|رخصة|جواز)(?:\\s+(?:ال)?(?:شخصية|القومي|القومية|الرخصة|الجواز))?$",
+    )
     private val START_DAY_AR = Regex(
         "^(?:ابدأ|ابدا|ابدألي|هيا نبدأ)\\s+(?:ال)?(?:يوم|يومي|الشغل|شغل)$",
     )
@@ -103,6 +106,7 @@ object InstantCommands {
 
         // Hub shortcuts (digest, mail files, photos, apps, morning brief)
         when {
+            CARD_PHOTOS_AR.matches(text) -> return listOf(AgentAction.CardPhotos("open"))
             START_DAY_AR.matches(text) -> return listOf(AgentAction.StartMyDay)
             DIGEST_AR.matches(text) -> return listOf(AgentAction.NotificationDigest())
             MAIL_CSV_AR.matches(text) -> return listOf(AgentAction.MailCsvReport)

@@ -47,6 +47,10 @@ class HubActivity : Activity() {
             setPadding(0, 0, 0, dp(10))
         }
         root.addView(title)
+        root.addView(button("المحادثة") {
+            startActivity(android.content.Intent(this, ChatActivity::class.java))
+            ""
+        })
         root.addView(button("ملخص الإشعارات") { engine.digest() })
         root.addView(button("ملفات الإيميل (CSV)") { engine.mailCsvReport() })
         root.addView(button("خطة الصور") {
@@ -66,6 +70,10 @@ class HubActivity : Activity() {
                 startActivity(HubRequestActivity.organizeIntent(this, items.map { it.id }))
                 "هيظهرلك تأكيد من أندرويد لترتيب ${items.size} صورة."
             }
+        })
+        root.addView(button("صور البطاقات") {
+            startActivity(android.content.Intent(this, CardPhotosActivity::class.java))
+            "فتحت صور البطاقات. علّم اللي عايز تمسحه."
         })
         root.addView(button("التطبيقات مرتبة") { engine.appPlanReport("all") })
         root.addView(button("تطبيقات مش مستخدمة") { engine.appPlanReport("unused") })
@@ -137,7 +145,10 @@ class HubActivity : Activity() {
             output.text = "بشتغل…"
             scope.launch {
                 val result = withContext(Dispatchers.IO) { runCatching(work).getOrElse { "حصل خطأ: ${it.message}" } }
-                output.text = result
+                if (result.isNotBlank()) {
+                    runCatching { ChatStore(this@HubActivity).append(ChatStore.ROLE_APP, result, ChatStore.KIND_JOB) }
+                }
+                output.text = result.ifBlank { "اتنفذ." }
             }
         }
     }
