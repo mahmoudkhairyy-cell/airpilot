@@ -88,6 +88,13 @@ class TaskAlarmReceiver : BroadcastReceiver() {
                     TaskScheduler.scheduleTask(appCtx, updated)
                 }
 
+                // Hub jobs are read-only (digest, file list, photo plan, app list): they run
+                // even while the phone is locked, which is exactly when he wants the summary.
+                if (io.airpilot.android.hub.DailyOrders.jobOf(task.prompt) != null) {
+                    launchTaskSynchronously(appCtx, db, task)
+                    return
+                }
+
                 val snapshot = TaskScheduler.captureDeviceSnapshot(appCtx)
                 val outcome = ScheduleCalculator.evaluateConditions(task, snapshot)
                 when (outcome) {
